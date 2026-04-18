@@ -1,0 +1,896 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="RevitAPI">
+<meta name="theme-color" content="#0d0f14" id="themeColor">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Revit API 레퍼런스</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ═══ CSS VARIABLES ═══ */
+:root {
+  --bg:#0d0f14;--s1:#161920;--s2:#1e2229;--s3:#252b34;
+  --b1:#2a2f3a;--b2:#363d4d;--b3:#434b5c;
+  --t1:#e8eaf0;--t2:#8b919e;--t3:#555c6a;
+  --ac:#4f9cf9;--acb:rgba(79,156,249,.12);
+  --ok:#40c070;--warn:#f0a030;--danger:#e05050;
+  --code:#8fb8f5;--codebg:#090b0f;
+  --mono:'JetBrains Mono',monospace;--sans:'Noto Sans KR',sans-serif;
+  --r8:8px;--r10:10px;--r12:12px;--r16:16px;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-bot:env(safe-area-inset-bottom,0px);
+}
+[data-theme=light]{
+  --bg:#f5f6f8;--s1:#ffffff;--s2:#f0f1f4;--s3:#e8eaee;
+  --b1:#dde0e8;--b2:#c8ccd6;--b3:#b0b5c0;
+  --t1:#1a1d24;--t2:#4a5060;--t3:#8a909c;
+  --codebg:#1e2229;--code:#8fb8f5;
+}
+/* ═══ RESET ═══ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overflow:hidden;}
+body{background:var(--bg);color:var(--t1);font-family:var(--sans);font-size:14px;line-height:1.5;}
+button{font-family:var(--sans);cursor:pointer;border:none;background:none;color:inherit;}
+input,textarea{font-family:var(--sans);}
+/* ═══ LAYOUT ═══ */
+#app{display:flex;flex-direction:column;height:100%;padding-top:var(--safe-top);}
+/* ═══ TOPBAR ═══ */
+.topbar{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px 8px;
+  border-bottom:1px solid var(--b1);
+  background:var(--bg);flex-shrink:0;
+}
+.logo{font-size:16px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;}
+.logo b{color:var(--ac);}
+.logo small{font-size:11px;font-weight:400;color:var(--t3);margin-left:4px;}
+.topbar-right{display:flex;gap:6px;margin-left:auto;}
+.icon-btn{
+  width:34px;height:34px;border-radius:var(--r8);
+  display:flex;align-items:center;justify-content:center;
+  border:1px solid var(--b1);background:var(--s2);color:var(--t2);
+  font-size:16px;transition:all .15s;flex-shrink:0;
+}
+.icon-btn:hover{border-color:var(--b2);color:var(--t1);}
+.icon-btn.active{background:var(--acb);border-color:var(--ac);color:var(--ac);}
+/* ═══ TABS ═══ */
+.tab-bar{
+  display:flex;gap:0;
+  border-bottom:1px solid var(--b1);
+  background:var(--bg);flex-shrink:0;
+}
+.tab-btn{
+  flex:1;padding:10px 4px;font-size:11px;color:var(--t3);
+  border-bottom:2px solid transparent;transition:all .15s;
+  display:flex;flex-direction:column;align-items:center;gap:3px;
+}
+.tab-btn svg{width:18px;height:18px;opacity:.6;}
+.tab-btn.on{color:var(--ac);border-bottom-color:var(--ac);}
+.tab-btn.on svg{opacity:1;}
+/* ═══ VIEWS ═══ */
+.view{display:none;flex:1;flex-direction:column;overflow:hidden;}
+.view.on{display:flex;}
+/* ═══ SEARCH VIEW ═══ */
+.search-head{padding:10px 16px 8px;flex-shrink:0;}
+.search-box{position:relative;}
+.search-box input{
+  width:100%;height:40px;padding:0 36px 0 36px;
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r10);
+  color:var(--t1);font-size:14px;outline:none;transition:border-color .15s;
+}
+.search-box input:focus{border-color:var(--ac);}
+.search-box .si{position:absolute;left:11px;top:50%;transform:translateY(-50%);opacity:.35;pointer-events:none;font-size:16px;}
+.search-box .clr{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:18px;color:var(--t3);opacity:.6;display:none;}
+.search-box input:not(:placeholder-shown) + .si + .clr{display:block;}
+.cats{display:flex;gap:6px;overflow-x:auto;padding:6px 16px 8px;scrollbar-width:none;flex-shrink:0;}
+.cats::-webkit-scrollbar{display:none;}
+.cat{
+  white-space:nowrap;font-size:11px;padding:4px 10px;border-radius:20px;
+  border:1px solid var(--b1);color:var(--t2);background:transparent;transition:all .12s;
+}
+.cat.on{background:var(--acb);border-color:var(--ac);color:var(--ac);font-weight:600;}
+.stat-bar{padding:0 16px 6px;font-size:11px;font-family:var(--mono);color:var(--t3);flex-shrink:0;}
+.list{flex:1;overflow-y:auto;padding:0 12px calc(16px + var(--safe-bot));scrollbar-width:thin;scrollbar-color:var(--b2) transparent;}
+/* ═══ ENTRY CARD ═══ */
+.card{
+  background:var(--s1);border:1px solid var(--b1);border-radius:var(--r12);
+  padding:12px;margin-bottom:8px;cursor:pointer;transition:border-color .12s;
+}
+.card:hover,.card:active{border-color:var(--b2);}
+.card-top{display:flex;align-items:center;gap:7px;margin-bottom:6px;flex-wrap:wrap;}
+.mth{font-family:var(--mono);font-size:12.5px;font-weight:500;color:var(--code);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.tp-badge{font-size:9px;padding:2px 6px;border-radius:4px;font-family:var(--mono);white-space:nowrap;}
+.fav-btn{font-size:16px;color:var(--t3);flex-shrink:0;padding:2px;}
+.fav-btn.on{color:#f0b040;}
+.desc-ko{font-size:13px;color:var(--t1);line-height:1.55;margin-bottom:5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
+.card-bot{display:flex;align-items:center;gap:6px;}
+.cat-badge{font-size:10px;padding:2px 7px;border-radius:4px;white-space:nowrap;}
+.ns-text{font-size:10px;color:var(--t3);font-family:var(--mono);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.chevron{font-size:14px;color:var(--t3);}
+/* ═══ DETAIL PANEL ═══ */
+#detail{
+  position:fixed;inset:0;background:var(--bg);
+  transform:translateX(100%);transition:transform .25s cubic-bezier(.4,0,.2,1);
+  z-index:100;display:flex;flex-direction:column;
+  padding-top:var(--safe-top);
+}
+#detail.open{transform:translateX(0);}
+.detail-bar{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px 8px;border-bottom:1px solid var(--b1);flex-shrink:0;
+}
+.back-btn{font-size:22px;color:var(--ac);padding:2px 4px;flex-shrink:0;}
+.detail-bar-title{font-size:13px;color:var(--t2);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.detail-body{flex:1;overflow-y:auto;padding:16px 16px calc(24px + var(--safe-bot));}
+.d-method{font-family:var(--mono);font-size:14px;font-weight:600;color:var(--code);word-break:break-all;line-height:1.5;}
+.d-badges{display:flex;gap:6px;margin:8px 0;flex-wrap:wrap;align-items:center;}
+.d-ns{font-size:10px;color:var(--t3);font-family:var(--mono);}
+.sec-lbl{font-size:10px;font-family:var(--mono);color:var(--t3);letter-spacing:.5px;text-transform:uppercase;margin:16px 0 6px;}
+.d-desc-ko{font-size:14px;color:var(--t1);line-height:1.65;}
+.d-desc-en{font-size:12px;color:var(--t2);line-height:1.55;margin-top:4px;}
+.code-wrap{position:relative;margin-top:2px;}
+.code-block{
+  background:var(--codebg);border:1px solid var(--b1);border-radius:var(--r8);
+  padding:10px 12px;font-family:var(--mono);font-size:11.5px;color:var(--code);
+  overflow-x:auto;line-height:1.7;white-space:pre;
+}
+.copy-btn{
+  position:absolute;top:7px;right:7px;font-size:10px;font-family:var(--mono);
+  padding:3px 8px;border-radius:5px;border:1px solid var(--b2);
+  background:var(--s2);color:var(--t2);transition:all .15s;
+}
+.copy-btn:hover{border-color:var(--ac);color:var(--ac);}
+.copy-btn.ok{border-color:var(--ok);color:var(--ok);}
+.params-box{
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r8);
+  padding:8px 12px;font-family:var(--mono);font-size:11.5px;color:var(--t2);line-height:1.6;
+}
+.ask-in-detail{
+  width:100%;padding:14px;margin-top:20px;
+  border-radius:var(--r10);border:1px solid var(--b2);
+  background:var(--acb);color:var(--ac);font-size:14px;font-weight:600;
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:all .15s;
+}
+.ask-in-detail:hover{background:rgba(79,156,249,.2);}
+/* ═══ AI VIEW ═══ */
+#view-ai{background:var(--bg);}
+.ai-head{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 16px 8px;border-bottom:1px solid var(--b1);flex-shrink:0;
+}
+.ai-title{font-size:14px;font-weight:600;}
+.provider-chip{
+  font-size:10px;font-family:var(--mono);padding:2px 7px;border-radius:4px;
+  border:1px solid var(--b1);background:var(--s2);color:var(--t3);
+}
+.chat-list{flex:1;overflow-y:auto;padding:12px 12px 8px;scrollbar-width:thin;scrollbar-color:var(--b2) transparent;}
+.msg{display:flex;gap:8px;margin-bottom:12px;align-items:flex-start;}
+.msg.user{flex-direction:row-reverse;}
+.msg-avatar{
+  width:28px;height:28px;border-radius:var(--r8);flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;font-size:13px;
+  border:1px solid var(--b1);background:var(--acb);color:var(--ac);
+}
+.msg-bubble{
+  max-width:82%;padding:10px 12px;border-radius:12px;
+  font-size:13px;line-height:1.65;white-space:pre-wrap;word-break:break-word;
+}
+.msg.user .msg-bubble{
+  background:var(--acb);border:1px solid rgba(79,156,249,.3);
+  color:var(--ac);border-radius:12px 12px 4px 12px;
+}
+.msg.ai .msg-bubble{
+  background:var(--s1);border:1px solid var(--b1);
+  color:var(--t1);border-radius:12px 12px 12px 4px;
+}
+.dots span{
+  display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--t3);margin:0 2px;animation:blink 1.2s infinite;
+}
+.dots span:nth-child(2){animation-delay:.2s;}
+.dots span:nth-child(3){animation-delay:.4s;}
+@keyframes blink{0%,80%,100%{opacity:.3;}40%{opacity:1;}}
+.chat-input-wrap{
+  padding:10px 12px calc(10px + var(--safe-bot));
+  border-top:1px solid var(--b1);flex-shrink:0;background:var(--bg);
+}
+.chat-input-row{display:flex;gap:8px;align-items:flex-end;}
+.chat-input-row textarea{
+  flex:1;min-height:40px;max-height:120px;resize:none;
+  background:var(--s2);border:1px solid var(--b1);border-radius:var(--r10);
+  color:var(--t1);font-size:14px;padding:10px 12px;outline:none;
+  transition:border-color .15s;overflow-y:auto;
+}
+.chat-input-row textarea:focus{border-color:var(--ac);}
+.send-btn{
+  width:40px;height:40px;border-radius:var(--r10);flex-shrink:0;
+  background:var(--ac);color:#fff;display:flex;align-items:center;justify-content:center;
+  font-size:18px;transition:opacity .15s;
+}
+.send-btn:disabled{opacity:.4;}
+.suggestions{display:flex;flex-direction:column;gap:6px;margin:12px 0;}
+.sugg{
+  background:var(--s1);border:1px solid var(--b1);border-radius:var(--r10);
+  padding:10px 12px;font-size:13px;color:var(--t2);text-align:left;
+  display:flex;align-items:center;gap:10px;transition:all .12s;
+}
+.sugg:hover,.sugg:active{border-color:var(--b2);color:var(--t1);}
+.no-key-warn{
+  margin:12px;padding:10px 12px;border-radius:var(--r8);
+  background:rgba(240,160,48,.1);border:1px solid rgba(240,160,48,.3);
+  font-size:12px;color:var(--warn);display:flex;align-items:center;gap:8px;
+}
+/* ═══ SETTINGS VIEW ═══ */
+#view-settings{overflow:hidden;}
+.settings-body{flex:1;overflow-y:auto;padding:16px 16px calc(24px + var(--safe-bot));}
+.settings-sec{margin-bottom:24px;}
+.settings-sec-title{font-size:10px;font-family:var(--mono);color:var(--t3);letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px;}
+.provider-row{
+  display:flex;align-items:center;gap:12px;padding:12px 14px;
+  background:var(--s1);border:1px solid var(--b1);border-radius:var(--r12);
+  margin-bottom:6px;cursor:pointer;transition:all .12s;
+}
+.provider-row:hover{border-color:var(--b2);}
+.provider-row.on{background:var(--acb);border-color:rgba(79,156,249,.5);}
+.prov-icon{font-size:20px;width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:var(--r8);background:var(--s2);}
+.prov-info{flex:1;}
+.prov-name{font-size:14px;font-weight:500;}
+.prov-sub{font-size:11px;color:var(--t3);}
+.prov-check{color:var(--ac);font-size:18px;display:none;}
+.provider-row.on .prov-check{display:block;}
+.settings-input{
+  width:100%;height:44px;background:var(--s2);border:1px solid var(--b1);
+  border-radius:var(--r10);color:var(--t1);font-size:13px;font-family:var(--mono);
+  padding:0 44px 0 14px;outline:none;transition:border-color .15s;
+}
+.settings-input:focus{border-color:var(--ac);}
+.key-wrap{position:relative;}
+.eye-btn{position:absolute;right:12px;top:50%;transform:translateY(-50%);color:var(--t3);font-size:18px;}
+.model-row{
+  padding:10px 14px;background:var(--s1);border:1px solid var(--b1);
+  border-radius:var(--r10);margin-bottom:6px;cursor:pointer;
+  font-family:var(--mono);font-size:13px;color:var(--t2);
+  display:flex;align-items:center;justify-content:space-between;transition:all .12s;
+}
+.model-row.on{background:var(--acb);border-color:rgba(79,156,249,.5);color:var(--ac);}
+.save-btn{
+  width:100%;padding:14px;border-radius:var(--r10);
+  background:var(--ac);color:#fff;font-size:15px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  transition:background .2s;
+}
+.save-btn.ok{background:var(--ok);}
+.hint-box{
+  background:var(--s1);border:1px solid var(--b1);border-radius:var(--r12);
+  padding:12px 14px;font-size:11px;color:var(--t3);line-height:1.7;
+}
+.hint-box a{color:var(--ac);text-decoration:none;}
+/* ═══ FAVORITES VIEW ═══ */
+#view-favs{overflow:hidden;}
+#view-favs .list{padding-top:8px;}
+.empty-state{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  height:200px;gap:10px;color:var(--t3);
+}
+.empty-state svg{opacity:.3;}
+/* ═══ INSTALL BANNER ═══ */
+#install-banner{
+  display:none;background:var(--acb);border-top:1px solid rgba(79,156,249,.3);
+  padding:10px 16px;align-items:center;gap:10px;flex-shrink:0;
+}
+#install-banner.show{display:flex;}
+#install-banner p{flex:1;font-size:12px;color:var(--ac);}
+/* ═══ TOAST ═══ */
+#toast{
+  position:fixed;bottom:calc(80px + var(--safe-bot));left:50%;transform:translateX(-50%) translateY(20px);
+  background:#333;color:#fff;padding:8px 16px;border-radius:20px;
+  font-size:12px;opacity:0;transition:all .3s;z-index:999;white-space:nowrap;
+}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+@media(min-width:768px){
+  #app{max-width:480px;margin:0 auto;box-shadow:0 0 40px rgba(0,0,0,.5);}
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── TOP BAR ── -->
+  <div class="topbar">
+    <div class="logo">Revit <b>API</b><small>2025</small></div>
+    <div class="topbar-right">
+      <button class="icon-btn" id="themeBtn" title="다크/라이트 모드">🌙</button>
+      <button class="icon-btn" id="installBtn" title="홈 화면에 추가" style="display:none">📲</button>
+    </div>
+  </div>
+
+  <!-- ── TAB BAR ── -->
+  <div class="tab-bar">
+    <button class="tab-btn on" data-view="search">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+      검색
+    </button>
+    <button class="tab-btn" data-view="favs">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg>
+      즐겨찾기
+    </button>
+    <button class="tab-btn" data-view="ai">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2a10 10 0 1 0 10 10"/><path d="M12 6v6l4 2"/><circle cx="19" cy="5" r="3"/></svg>
+      AI 질문
+    </button>
+    <button class="tab-btn" data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/></svg>
+      설정
+    </button>
+  </div>
+
+  <!-- ══════════ SEARCH VIEW ══════════ -->
+  <div class="view on" id="view-search">
+    <div class="search-head">
+      <div class="search-box">
+        <span class="si">🔍</span>
+        <input id="q" type="search" placeholder="한국어로 검색: 스프링클러 배치, 빔 교차, 단위 변환..." autocomplete="off" autocorrect="off" spellcheck="false">
+        <button class="clr" onclick="clearQ()">×</button>
+      </div>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="stat-bar" id="stat"></div>
+    <div class="list" id="list"></div>
+  </div>
+
+  <!-- ══════════ FAVORITES VIEW ══════════ -->
+  <div class="view" id="view-favs">
+    <div class="search-head">
+      <div style="font-size:13px;color:var(--t2);padding:4px 0">★ 즐겨찾기한 항목</div>
+    </div>
+    <div class="list" id="fav-list"></div>
+  </div>
+
+  <!-- ══════════ AI VIEW ══════════ -->
+  <div class="view" id="view-ai">
+    <div class="ai-head">
+      <span style="font-size:20px">✨</span>
+      <span class="ai-title">AI에게 물어보기</span>
+      <span class="provider-chip" id="providerChip">-</span>
+      <button class="icon-btn" onclick="clearChat()" title="대화 초기화">🗑</button>
+    </div>
+    <div class="no-key-warn" id="noKeyWarn" style="display:none">
+      ⚠️ API 키가 없습니다. <button onclick="switchTab('settings')" style="color:var(--ac);text-decoration:underline;font-size:12px;background:none;border:none;cursor:pointer">설정으로 이동</button>
+    </div>
+    <div class="chat-list" id="chatList"></div>
+    <div class="chat-input-wrap">
+      <div class="chat-input-row">
+        <textarea id="chatInput" rows="1" placeholder="Revit API에 대해 무엇이든 물어보세요..." onkeydown="handleChatKey(event)"></textarea>
+        <button class="send-btn" id="sendBtn" onclick="sendMsg()">➤</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════ SETTINGS VIEW ══════════ -->
+  <div class="view" id="view-settings">
+    <div class="settings-body">
+      <div class="settings-sec">
+        <div class="settings-sec-title">LLM 프로바이더</div>
+        <div id="providerList"></div>
+      </div>
+      <div class="settings-sec">
+        <div class="settings-sec-title">API 키</div>
+        <div style="font-size:11px;color:var(--t3);margin-bottom:8px" id="keyHint"></div>
+        <div class="key-wrap">
+          <input class="settings-input" type="password" id="apiKeyInput" placeholder="API 키 입력...">
+          <button class="eye-btn" onclick="toggleKeyVis()">👁</button>
+        </div>
+      </div>
+      <div class="settings-sec">
+        <div class="settings-sec-title">모델</div>
+        <div id="modelList"></div>
+      </div>
+      <button class="save-btn" id="saveBtn" onclick="saveSettings()">💾 설정 저장</button>
+      <div style="height:16px"></div>
+      <div class="hint-box">
+        <b style="color:var(--t2)">API 키 발급</b><br>
+        • Anthropic: <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a><br>
+        • OpenAI: <a href="https://platform.openai.com/api-keys" target="_blank">platform.openai.com/api-keys</a><br>
+        • Google: <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a><br><br>
+        🔒 API 키는 이 기기에만 저장됩니다.
+      </div>
+      <div style="height:8px"></div>
+      <div class="hint-box" style="margin-top:12px">
+        <b style="color:var(--t2)">📱 홈 화면에 추가 (iOS)</b><br>
+        Safari → 공유 버튼(□↑) → "홈 화면에 추가"<br>
+        → 앱처럼 전체화면으로 사용 가능
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ── DETAIL PANEL ── -->
+<div id="detail">
+  <div class="detail-bar">
+    <button class="back-btn" onclick="closeDetail()">‹</button>
+    <span class="detail-bar-title" id="detailBarTitle"></span>
+    <button class="fav-btn icon-btn" id="detailFavBtn" onclick="toggleDetailFav()">☆</button>
+    <button class="icon-btn" onclick="askAboutCurrent()" title="AI에게 물어보기" style="color:var(--ac)">✨</button>
+  </div>
+  <div class="detail-body" id="detailBody"></div>
+</div>
+
+<!-- ── TOAST ── -->
+<div id="toast"></div>
+
+<script>
+/* ════════════════════════ DATABASE ════════════════════════ */
+const DB=[
+{m:"FilteredElementCollector",cl:"FilteredElementCollector",ns:"Autodesk.Revit.DB",cat:"요소 수집",tp:"클래스",ko:"문서 내 요소를 조건에 맞게 필터·수집하는 핵심 클래스. 거의 모든 조회에 사용",en:"Core class for querying model elements with chained filters.",kw:["요소","수집","필터","조회","collector","element","검색"],ex:`var walls = new FilteredElementCollector(doc)\n    .OfCategory(BuiltInCategory.OST_Walls)\n    .WhereElementIsNotElementType()\n    .Cast<Wall>().ToList();`,pm:"Document doc | Document + ViewId"},
+{m:"WhereElementIsNotElementType()",cl:"FilteredElementCollector",ns:"Autodesk.Revit.DB",cat:"요소 수집",tp:"메서드",ko:"타입(심볼)이 아닌 실제 배치된 인스턴스만 반환. 거의 항상 필요",en:"Filters to placed instances only.",kw:["인스턴스","타입제외","isnottype"],ex:`collector.WhereElementIsNotElementType();`,pm:"없음"},
+{m:"OfCategory(BuiltInCategory)",cl:"FilteredElementCollector",ns:"Autodesk.Revit.DB",cat:"요소 수집",tp:"메서드",ko:"특정 카테고리의 요소만 필터 (OST_Sprinklers, OST_Walls 등)",en:"Filters to a specific BuiltInCategory.",kw:["카테고리","ost","스프링클러","파이프","벽"],ex:`.OfCategory(BuiltInCategory.OST_Sprinklers)\n.OfCategory(BuiltInCategory.OST_PipeCurves)\n.OfCategory(BuiltInCategory.OST_StructuralFraming)`,pm:"BuiltInCategory category"},
+{m:"OfClass(Type)",cl:"FilteredElementCollector",ns:"Autodesk.Revit.DB",cat:"요소 수집",tp:"메서드",ko:"특정 .NET 타입의 요소만 수집 (Wall, FamilyInstance, Level 등)",en:"Filters to a specific .NET class type.",kw:["클래스","class","typeof","wall"],ex:`collector.OfClass(typeof(Wall));\ncollector.OfClass(typeof(FamilyInstance));`,pm:"Type type"},
+{m:"ElementParameterFilter",cl:"ElementParameterFilter",ns:"Autodesk.Revit.DB",cat:"요소 수집",tp:"클래스",ko:"파라미터 값 조건으로 요소 필터링 (높이>3m인 벽만 등)",en:"Filter elements by parameter value conditions.",kw:["파라미터","조건","비교","height","filter"],ex:`FilterRule rule = ParameterFilterRuleFactory\n    .CreateGreaterOrEqualRule(\n        new ElementId(BuiltInParameter.WALL_USER_HEIGHT_PARAM),\n        3.0 * 0.3048, 0.001);\ncollector.WherePasses(new ElementParameterFilter(rule));`,pm:"FilterRule (ParameterFilterRuleFactory로 생성)"},
+{m:"ExclusionFilter",cl:"ExclusionFilter",ns:"Autodesk.Revit.DB",cat:"요소 수집",tp:"클래스",ko:"특정 ElementId 목록을 결과에서 제외",en:"Excludes specific ElementIds from results.",kw:["제외","exclusion","exclude"],ex:`var f = new ExclusionFilter(excludeIdList);\ncollector.WherePasses(f);`,pm:"ICollection<ElementId>"},
+{m:"Transaction",cl:"Transaction",ns:"Autodesk.Revit.DB",cat:"트랜잭션",tp:"클래스",ko:"모델 수정 시 반드시 필요. using 블록 권장. 실패 시 RollBack 필수",en:"Required wrapper for any model modification.",kw:["트랜잭션","수정","transaction","커밋","롤백"],ex:`using (var t = new Transaction(doc, "스프링클러 배치"))\n{\n    t.Start();\n    // Revit API 수정 코드\n    t.Commit();\n}`,pm:"Document doc, string name"},
+{m:"TransactionGroup",cl:"TransactionGroup",ns:"Autodesk.Revit.DB",cat:"트랜잭션",tp:"클래스",ko:"여러 Transaction을 하나의 Undo 단위로 묶음",en:"Groups multiple transactions into one undo step.",kw:["그룹","transactiongroup","undo","묶기"],ex:`using (var tg = new TransactionGroup(doc, "전체 배치"))\n{\n    tg.Start();\n    // 여러 Transaction\n    tg.Assimilate();\n}`,pm:"Document doc, string name"},
+{m:"SubTransaction",cl:"SubTransaction",ns:"Autodesk.Revit.DB",cat:"트랜잭션",tp:"클래스",ko:"Transaction 내 일부 작업만 되돌리는 서브 트랜잭션",en:"Nested transaction for partial rollback.",kw:["서브","중첩","subtransaction","partial"],ex:`using (var sub = new SubTransaction(doc))\n{\n    sub.Start();\n    sub.Commit(); // 또는 sub.RollBack();\n}`,pm:"Document doc"},
+{m:"IFailuresPreprocessor",cl:"IFailuresPreprocessor",ns:"Autodesk.Revit.DB",cat:"트랜잭션",tp:"인터페이스",ko:"트랜잭션 경고 자동 처리. DeleteAllWarnings()로 경고 무시",en:"Auto-suppress transaction warnings.",kw:["오류","경고","failure","warning","suppress"],ex:`public class IgnoreWarnings : IFailuresPreprocessor\n{\n    public FailureProcessingResult PreprocessFailures(FailuresAccessor fa)\n    {\n        fa.DeleteAllWarnings();\n        return FailureProcessingResult.Continue;\n    }\n}\nt.SetFailureHandlingOptions(\n    t.GetFailureHandlingOptions()\n     .SetFailuresPreprocessor(new IgnoreWarnings()));`,pm:"FailuresAccessor"},
+{m:"IExternalEventHandler + ExternalEvent",cl:"IExternalEventHandler",ns:"Autodesk.Revit.UI",cat:"ExternalEvent",tp:"패턴",ko:"WPF 등 비UI 스레드에서 Revit API를 안전하게 호출. Execute() 내부에서만 API 사용 가능",en:"Safe Revit API calls from non-UI threads via Execute().",kw:["외부이벤트","스레드","안전","handler","execute","wpf","비동기"],ex:`public class PlaceHandler : IExternalEventHandler\n{\n    public XYZ TargetPoint { get; set; }\n    public void Execute(UIApplication app)\n    {\n        var doc = app.ActiveUIDocument.Document;\n        using (var t = new Transaction(doc, "배치"))\n        { t.Start(); /* 작업 */ t.Commit(); }\n    }\n    public string GetName() => "PlaceHandler";\n}\nvar ev = ExternalEvent.Create(new PlaceHandler());\nev.Raise();`,pm:"UIApplication (Execute 파라미터)"},
+{m:"IExternalCommand",cl:"IExternalCommand",ns:"Autodesk.Revit.UI",cat:"ExternalEvent",tp:"인터페이스",ko:"리본 버튼 진입점. Execute()에서 직접 API 호출 가능",en:"Ribbon button entry point with direct API access.",kw:["명령","커맨드","iexternalcommand","execute","버튼"],ex:`[Transaction(TransactionMode.Manual)]\npublic class PlaceCmd : IExternalCommand\n{\n    public Result Execute(ExternalCommandData data,\n        ref string msg, ElementSet elems)\n    {\n        var doc = data.Application.ActiveUIDocument.Document;\n        return Result.Succeeded;\n    }\n}`,pm:"ExternalCommandData, ref string, ElementSet"},
+{m:"doc.Create.NewFamilyInstance() - 점 기반",cl:"Document.Create",ns:"Autodesk.Revit.DB",cat:"요소 생성",tp:"메서드",ko:"지정 점에 패밀리 인스턴스(스프링클러·장비 등) 생성. Activate() 필수",en:"Creates a non-structural family instance at a point.",kw:["패밀리","인스턴스","생성","배치","스프링클러","장비","newfamilyinstance"],ex:`if (!sym.IsActive) { sym.Activate(); doc.Regenerate(); }\nXYZ pt = new XYZ(x, y, z); // 내부 단위(피트)\nFamilyInstance fi = doc.Create.NewFamilyInstance(pt, sym, level,\n    StructuralType.NonStructural);`,pm:"XYZ, FamilySymbol, Level, StructuralType"},
+{m:"doc.Create.NewFamilyInstance() - 면 기반",cl:"Document.Create",ns:"Autodesk.Revit.DB",cat:"요소 생성",tp:"메서드",ko:"천장·벽 등 면에 부착되는 패밀리 인스턴스 생성 (face-hosted)",en:"Creates a face-hosted family instance.",kw:["면","천장부착","벽부착","face","hosted"],ex:`Reference faceRef = solid.Faces.get_Item(0).Reference;\nFamilyInstance fi = doc.Create.NewFamilyInstance(\n    faceRef, insertPoint, faceNormal, sym);`,pm:"Reference face, XYZ location, XYZ refDir, FamilySymbol"},
+{m:"Wall.Create()",cl:"Wall",ns:"Autodesk.Revit.DB",cat:"요소 생성",tp:"정적 메서드",ko:"두 점 사이에 벽 생성",en:"Creates a wall between two points.",kw:["벽","생성","wall","create"],ex:`Line line = Line.CreateBound(new XYZ(0,0,0), new XYZ(5,0,0));\nWall wall = Wall.Create(doc, line, wallTypeId, levelId, 3.0, 0.0, false, false);`,pm:"Document, Line, ElementId wallType, levelId, height, offset, flip, structural"},
+{m:"Floor.Create()",cl:"Floor",ns:"Autodesk.Revit.DB",cat:"요소 생성",tp:"정적 메서드",ko:"CurveLoop 경계로 바닥 슬래브 생성",en:"Creates a floor from CurveLoop boundary.",kw:["바닥","슬래브","floor","curveloop"],ex:`CurveLoop loop = CurveLoop.Create(new List<Curve>{l1,l2,l3,l4});\nFloor floor = Floor.Create(doc, new List<CurveLoop>{loop}, floorTypeId, levelId);`,pm:"Document, IList<CurveLoop>, ElementId type, level"},
+{m:"Ceiling.Create()",cl:"Ceiling",ns:"Autodesk.Revit.DB.Architecture",cat:"요소 생성",tp:"정적 메서드",ko:"CurveLoop로 천장 생성",en:"Creates a ceiling from a CurveLoop.",kw:["천장","ceiling","생성"],ex:`Ceiling c = Ceiling.Create(doc, new List<CurveLoop>{loop}, ceilingTypeId, levelId);`,pm:"Document, IList<CurveLoop>, type, level"},
+{m:"Pipe.Create()",cl:"Pipe",ns:"Autodesk.Revit.DB.Plumbing",cat:"MEP / 파이프",tp:"정적 메서드",ko:"두 점 또는 두 커넥터를 연결하는 파이프 생성",en:"Creates a pipe between two points or connectors.",kw:["파이프","생성","pipe","create","배관","mep"],ex:`Pipe p = Pipe.Create(doc, pipeTypeId, levelId,\n    new XYZ(0,0,3), new XYZ(5,0,3));\n// 커넥터 연결\nPipe p2 = Pipe.Create(doc, pipeTypeId, levelId, connA, connB);`,pm:"Document, pipeType, level, XYZ/Connector start, end"},
+{m:"ConnectorManager / Connector",cl:"ConnectorManager",ns:"Autodesk.Revit.DB",cat:"MEP / 파이프",tp:"클래스",ko:"MEP 요소의 연결점 관리. 파이프 자동 연결의 핵심",en:"Manages MEP connection points.",kw:["커넥터","연결","connector","파이프","연결점","connectto"],ex:`ConnectorManager cm = pipe.ConnectorManager;\nforeach (Connector c in cm.Connectors)\n{\n    XYZ origin = c.Origin;\n    double radius = c.Radius;\n}\nconnA.ConnectTo(sprinklerConnector);`,pm:"MEPCurve.ConnectorManager 속성"},
+{m:"PipingSystem (배관 시스템)",cl:"PipingSystem",ns:"Autodesk.Revit.DB.Plumbing",cat:"MEP / 파이프",tp:"클래스",ko:"배관 시스템 접근. 시스템 내 요소 목록, 유량 계산",en:"Piping system access: elements, flow calculations.",kw:["시스템","mep","pipingsystem","배관시스템","소화","flow"],ex:`PipingSystem sys = pipe.MEPSystem as PipingSystem;\nstring name = sys.Name;\nforeach (Element e in sys.Elements) { }`,pm:"MEPCurve.MEPSystem 속성"},
+{m:"스프링클러 커넥터 연결",cl:"FamilyInstance",ns:"Autodesk.Revit.DB",cat:"MEP / 파이프",tp:"패턴",ko:"스프링클러 MEP 패밀리 인스턴스의 커넥터 접근 및 파이프 연결",en:"Access connectors on sprinkler instances and connect to pipes.",kw:["스프링클러","mep","커넥터","sprinkler","연결","자동배치"],ex:`ConnectorSet cs = sprinkler.MEPModel.ConnectorManager.Connectors;\nforeach (Connector c in cs)\n{\n    XYZ origin = c.Origin;\n    double radius = c.Radius;\n    c.ConnectTo(pipeConnector);\n}`,pm:"FamilyInstance.MEPModel.ConnectorManager"},
+{m:"Duct.Create()",cl:"Duct",ns:"Autodesk.Revit.DB.Mechanical",cat:"MEP / 덕트",tp:"정적 메서드",ko:"두 점 사이 덕트 생성",en:"Creates a duct between two points.",kw:["덕트","duct","hvac","공조","생성"],ex:`Duct duct = Duct.Create(doc, ductTypeId, levelId,\n    new XYZ(0,0,3), new XYZ(5,0,3));`,pm:"Document, ductType, level, XYZ start, end"},
+{m:"element.get_Parameter(BuiltInParameter)",cl:"Element",ns:"Autodesk.Revit.DB",cat:"파라미터",tp:"메서드",ko:"내장 파라미터 읽기. AsDouble/AsString/AsElementId/AsInteger로 추출",en:"Gets a built-in parameter.",kw:["파라미터","값","읽기","builtinparameter","get"],ex:`Parameter p = wall.get_Parameter(BuiltInParameter.WALL_USER_HEIGHT_PARAM);\ndouble h  = p.AsDouble();\nstring s  = p.AsString();\nElementId id = p.AsElementId();`,pm:"BuiltInParameter param"},
+{m:"element.LookupParameter(string)",cl:"Element",ns:"Autodesk.Revit.DB",cat:"파라미터",tp:"메서드",ko:"이름으로 파라미터 검색·읽기/쓰기. 공유·커스텀 파라미터에 사용",en:"Find parameter by name.",kw:["파라미터","이름","커스텀","공유","lookup","set","쓰기"],ex:`Parameter p = elem.LookupParameter("설치 높이");\nif (p != null && !p.IsReadOnly)\n{\n    double val = UnitUtils.ConvertToInternalUnits(2500, UnitTypeId.Millimeters);\n    p.Set(val);\n}`,pm:"string name"},
+{m:"element.Parameters (전체 순회)",cl:"Element",ns:"Autodesk.Revit.DB",cat:"파라미터",tp:"속성",ko:"요소의 모든 파라미터 순회. 어떤 파라미터가 있는지 탐색할 때",en:"Iterate all parameters on an element.",kw:["파라미터","전체","순회","목록","탐색"],ex:`foreach (Parameter p in elem.Parameters)\n{\n    string name = p.Definition.Name;\n    switch (p.StorageType)\n    {\n        case StorageType.Double:  double d = p.AsDouble(); break;\n        case StorageType.String:  string s = p.AsString(); break;\n    }\n}`,pm:"없음 (속성)"},
+{m:"SharedParameter / InstanceBinding",cl:"BindingMap",ns:"Autodesk.Revit.DB",cat:"파라미터",tp:"클래스",ko:"공유 파라미터 파일 열기, 카테고리에 바인딩",en:"Open shared parameter file and bind to categories.",kw:["공유파라미터","shared","parameter","바인딩","프로젝트파라미터"],ex:`app.SharedParametersFilename = @"C:\\SharedParams.txt";\nDefinitionFile defFile = app.OpenSharedParameterFile();\nDefinitionGroup grp = defFile.Groups.get_Item("그룹명");\nExternalDefinition def = grp.Definitions.get_Item("파라미터명") as ExternalDefinition;\nCategorySet cats = app.Create.NewCategorySet();\ncats.Insert(Category.GetCategory(doc, BuiltInCategory.OST_Sprinklers));\nInstanceBinding binding = app.Create.NewInstanceBinding(cats);\ndoc.ParameterBindings.Insert(def, binding, BuiltInParameterGroup.PG_DATA);`,pm:"ExternalDefinition, Binding, BuiltInParameterGroup"},
+{m:"UnitUtils.ConvertToInternalUnits()",cl:"UnitUtils",ns:"Autodesk.Revit.DB",cat:"단위 변환",tp:"정적 메서드",ko:"mm·m 등 → Revit 내부 단위(피트). 수치 입력 전 반드시 사용",en:"Converts to Revit's internal unit (feet).",kw:["단위","변환","mm","미터","피트","feet","unit","convert","내부단위"],ex:`double mm300 = UnitUtils.ConvertToInternalUnits(300, UnitTypeId.Millimeters);\ndouble m3    = UnitUtils.ConvertToInternalUnits(3.0, UnitTypeId.Meters);\ndouble deg90 = UnitUtils.ConvertToInternalUnits(90,  UnitTypeId.Degrees);`,pm:"double value, ForgeTypeId unitTypeId"},
+{m:"UnitUtils.ConvertFromInternalUnits()",cl:"UnitUtils",ns:"Autodesk.Revit.DB",cat:"단위 변환",tp:"정적 메서드",ko:"Revit 내부 단위(피트) → mm·m 등. 값 읽기 후 표시 시",en:"Converts from internal feet to external units.",kw:["단위","변환","출력","표시","feet","frominternal"],ex:`double feet = p.AsDouble();\ndouble mm = UnitUtils.ConvertFromInternalUnits(feet, UnitTypeId.Millimeters);\ndouble m  = UnitUtils.ConvertFromInternalUnits(feet, UnitTypeId.Meters);`,pm:"double value, ForgeTypeId unitTypeId"},
+{m:"XYZ",cl:"XYZ",ns:"Autodesk.Revit.DB",cat:"기하학",tp:"클래스",ko:"3D 좌표·벡터 기본 클래스. 불변(immutable). 모든 위치·방향에 사용",en:"Immutable 3D point or vector.",kw:["좌표","위치","벡터","xyz","점","방향","거리"],ex:`XYZ pt = new XYZ(x, y, z);\ndouble dist = pt1.DistanceTo(pt2);\nXYZ mid = (pt1 + pt2) / 2;\nXYZ dir = (pt2 - pt1).Normalize();\nbool eq  = pt1.IsAlmostEqualTo(pt2, 1e-6);`,pm:"double x, double y, double z"},
+{m:"BoundingBoxXYZ",cl:"BoundingBoxXYZ",ns:"Autodesk.Revit.DB",cat:"기하학",tp:"클래스",ko:"요소 경계 박스(Min/Max). 충돌 감지·클리어런스 계산에 핵심",en:"Axis-aligned bounding box for clash detection.",kw:["경계","박스","bounding","box","충돌","min","max","클리어런스"],ex:`BoundingBoxXYZ bb = elem.get_BoundingBox(null);\nif (bb != null)\n{\n    XYZ min = bb.Min; XYZ max = bb.Max;\n    XYZ center = (min + max) / 2;\n    double height = max.Z - min.Z;\n}`,pm:"View view (null = 모델 공간)"},
+{m:"Line.CreateBound() / CreateUnbound()",cl:"Line",ns:"Autodesk.Revit.DB",cat:"기하학",tp:"정적 메서드",ko:"유한 선분(CreateBound) 또는 무한 직선(CreateUnbound) 생성",en:"Creates a bounded line or infinite line.",kw:["선","직선","line","bound","선분"],ex:`Line seg  = Line.CreateBound(new XYZ(0,0,0), new XYZ(10,0,0));\nLine inf  = Line.CreateUnbound(XYZ.Zero, XYZ.BasisX);\ndouble len = seg.Length;\nXYZ dir   = seg.Direction;`,pm:"XYZ start, XYZ end"},
+{m:"Solid / GeometryElement",cl:"Solid",ns:"Autodesk.Revit.DB",cat:"기하학",tp:"클래스",ko:"요소 3D 형상 접근. Face·Edge·볼륨 분석 및 교차 계산",en:"3D solid geometry. Face/edge analysis and intersection.",kw:["형상","솔리드","solid","geometry","면","교차","볼륨","face"],ex:`Options opt = new Options { ComputeReferences = true };\nGeometryElement ge = elem.get_Geometry(opt);\nforeach (GeometryObject go in ge)\n{\n    if (go is Solid s && s.Volume > 0)\n    {\n        foreach (Face f in s.Faces) { }\n        foreach (Edge e in s.Edges) { }\n    }\n}`,pm:"Options options"},
+{m:"BooleanOperationsUtils",cl:"BooleanOperationsUtils",ns:"Autodesk.Revit.DB",cat:"기하학",tp:"정적 클래스",ko:"두 솔리드의 교집합·합집합·차집합. 겹침 부피 계산에 유용",en:"Boolean solid operations.",kw:["솔리드","boolean","교집합","합집합","겹침","충돌"],ex:`Solid inter = BooleanOperationsUtils.ExecuteBooleanOperation(\n    solidA, solidB, BooleanOperationsType.Intersect);\ndouble overlap = inter?.Volume ?? 0;`,pm:"Solid a, Solid b, BooleanOperationsType"},
+{m:"Transform",cl:"Transform",ns:"Autodesk.Revit.DB",cat:"기하학",tp:"클래스",ko:"좌표 변환 행렬(이동·회전·스케일). 로컬/월드 좌표 변환",en:"Transformation matrix for coordinate changes.",kw:["변환","행렬","transform","이동","회전","로컬","월드"],ex:`Transform tMove = Transform.CreateTranslation(new XYZ(1,0,0));\nTransform tRot  = Transform.CreateRotation(XYZ.BasisZ, Math.PI/4);\n// 월드 → 로컬\nXYZ local = fi.GetTransform().Inverse.OfPoint(worldPt);`,pm:"정적 팩토리 메서드"},
+{m:"구조 보 수집 + 클리어런스",cl:"FamilyInstance",ns:"Autodesk.Revit.DB.Structure",cat:"구조",tp:"패턴",ko:"구조 보 수집 + BoundingBox로 하단 높이 계산. 스프링클러 클리어런스에 핵심",en:"Collect structural beams and calculate bottom elevation for clearance.",kw:["구조","보","기둥","beam","column","structural","클리어런스","스프링클러","하단"],ex:`var beams = new FilteredElementCollector(doc)\n    .OfCategory(BuiltInCategory.OST_StructuralFraming)\n    .WhereElementIsNotElementType()\n    .Cast<FamilyInstance>().ToList();\n\nforeach (var beam in beams)\n{\n    BoundingBoxXYZ bb = beam.get_BoundingBox(null);\n    double bottomMm = UnitUtils.ConvertFromInternalUnits(\n        bb.Min.Z, UnitTypeId.Millimeters);\n    // 스프링클러 설치 높이 = 보 하단 - 클리어런스(예: 150mm)\n    double installMm = bottomMm - 150;\n}`,pm:"OST_StructuralFraming"},
+{m:"Floor 슬래브 두께",cl:"Floor",ns:"Autodesk.Revit.DB",cat:"구조",tp:"클래스",ko:"구조 슬래브 타입 및 두께 파라미터 접근",en:"Access structural slab type and thickness.",kw:["슬래브","바닥","두께","thickness","floor","구조"],ex:`Floor floor = /* ... */;\nFloorType ft = doc.GetElement(floor.GetTypeId()) as FloorType;\ndouble thick = floor.get_Parameter(\n    BuiltInParameter.FLOOR_ATTR_THICKNESS_PARAM).AsDouble();`,pm:"Floor.GetTypeId() → FloorType"},
+{m:"Rebar (철근)",cl:"Rebar",ns:"Autodesk.Revit.DB.Structure",cat:"구조",tp:"클래스",ko:"철근 요소 생성 및 조회",en:"Create and query rebar elements.",kw:["철근","rebar","reinforcement","bar"],ex:`var rebars = new FilteredElementCollector(doc)\n    .OfClass(typeof(Rebar)).Cast<Rebar>().ToList();`,pm:"FilteredElementCollector 수집"},
+{m:"FamilyManager",cl:"FamilyManager",ns:"Autodesk.Revit.DB",cat:"패밀리 편집",tp:"클래스",ko:"패밀리 문서에서 파라미터·타입 편집. doc.FamilyManager로 접근",en:"Edit family parameters and types.",kw:["패밀리편집","familymanager","파라미터추가","타입"],ex:`FamilyManager fm = doc.FamilyManager;\nFamilyType newType = fm.NewType("Type A");\nFamilyParameter fp = fm.get_Parameter("길이");\nfm.Set(fp, UnitUtils.ConvertToInternalUnits(500, UnitTypeId.Millimeters));\nfm.SetFormula(fp, "너비 / 2");`,pm:"doc.FamilyManager 속성"},
+{m:"FamilyType 순회",cl:"FamilyType",ns:"Autodesk.Revit.DB",cat:"패밀리 편집",tp:"클래스",ko:"패밀리 내 타입 목록 순회 및 전환",en:"Iterate and switch between family types.",kw:["패밀리타입","familytype","타입","종류","switch"],ex:`foreach (FamilyType ft in fm.Types)\n{\n    fm.CurrentType = ft;\n    FamilyParameter fp = fm.get_Parameter("길이");\n    double len = fm.CurrentType.AsDouble(fp);\n}`,pm:"FamilyManager.Types"},
+{m:"Extrusion / Revolve / Sweep",cl:"GenericForm",ns:"Autodesk.Revit.DB",cat:"패밀리 편집",tp:"클래스",ko:"패밀리 문서에서 돌출·회전·스윕 형상 생성",en:"Create extrusion/revolve/sweep geometry in a family.",kw:["패밀리형상","extrusion","revolve","sweep","돌출","회전"],ex:`Extrusion ext = doc.FamilyCreate.NewExtrusion(\n    true, profileCurveArrArray, sketchPlane, height);\nRevolve rev = doc.FamilyCreate.NewRevolve(\n    true, profileArr, sketchPlane, axisLine, 0, Math.PI*2);`,pm:"bool isSolid, CurveArrArray, SketchPlane, double"},
+{m:"ViewPlan.Create()",cl:"ViewPlan",ns:"Autodesk.Revit.DB",cat:"뷰 / View",tp:"정적 메서드",ko:"새 평면도·단면도 뷰 생성",en:"Creates a new floor plan or section view.",kw:["뷰생성","viewplan","단면도","평면도"],ex:`ViewFamilyType vft = new FilteredElementCollector(doc)\n    .OfClass(typeof(ViewFamilyType)).Cast<ViewFamilyType>()\n    .FirstOrDefault(t => t.ViewFamily == ViewFamily.FloorPlan);\nViewPlan plan = ViewPlan.Create(doc, vft.Id, level.Id);\nplan.Name = "1F 평면도";`,pm:"Document, ViewFamilyTypeId, levelId"},
+{m:"OverrideGraphicSettings",cl:"OverrideGraphicSettings",ns:"Autodesk.Revit.DB",cat:"뷰 / View",tp:"클래스",ko:"뷰에서 특정 요소의 색상·선 두께·투명도 재지정",en:"Override color/line weight of elements in a view.",kw:["색상","재지정","override","graphic","color","시각화"],ex:`OverrideGraphicSettings ogs = new OverrideGraphicSettings();\nogs.SetProjectionLineColor(new Color(255, 0, 0));\nogs.SetProjectionLineWeight(5);\nogs.SetSurfaceTransparency(50);\nview.SetElementOverrides(elemId, ogs);`,pm:"ElementId, OverrideGraphicSettings"},
+{m:"ViewSchedule (일람표)",cl:"ViewSchedule",ns:"Autodesk.Revit.DB",cat:"뷰 / View",tp:"클래스",ko:"일람표 뷰 생성 및 데이터 추출",en:"Schedule view creation and data extraction.",kw:["일람표","schedule","viewschedule","표"],ex:`ViewSchedule sched = ViewSchedule.CreateSchedule(\n    doc, new ElementId(BuiltInCategory.OST_Sprinklers));\nsched.Definition.AddField(ScheduleFieldType.Instance,\n    new ElementId(BuiltInParameter.ALL_MODEL_MARK));\nstring cell = sched.GetCellText(SectionType.Body, row, col);`,pm:"Document, ElementId categoryId"},
+{m:"ViewSheet.Create() + Viewport.Create()",cl:"ViewSheet",ns:"Autodesk.Revit.DB",cat:"시트 / Sheet",tp:"정적 메서드",ko:"새 도면 시트 생성 + 시트에 뷰 배치",en:"Creates a sheet and places a view as viewport.",kw:["시트","sheet","도면","viewport","배치"],ex:`ViewSheet sheet = ViewSheet.Create(doc, titleBlockTypeId);\nsheet.SheetNumber = "A-001";\nsheet.Name = "1층 평면도";\nViewport vp = Viewport.Create(doc, sheet.Id, view.Id, new XYZ(0.3, 0.3, 0));`,pm:"Document, ElementId titleBlockTypeId"},
+{m:"Selection.PickObject() / PickPoint()",cl:"Selection",ns:"Autodesk.Revit.UI",cat:"UI / 선택",tp:"메서드",ko:"사용자 인터랙티브 피킹. 요소 선택·점 클릭",en:"Interactive picking: select elements or click a point.",kw:["픽","선택","pick","pickobject","pickpoint","클릭"],ex:`Reference r = uidoc.Selection.PickObject(ObjectType.Element, "선택");\nIList<Reference> refs = uidoc.Selection.PickObjects(ObjectType.Element,"여러선택");\nXYZ pt = uidoc.Selection.PickPoint(ObjectSnapTypes.Endpoints, "점 선택");`,pm:"ObjectType, string statusPrompt"},
+{m:"TaskDialog",cl:"TaskDialog",ns:"Autodesk.Revit.UI",cat:"UI / 선택",tp:"클래스",ko:"Revit 스타일 다이얼로그. 예/아니오·메시지 표시",en:"Revit-style dialog.",kw:["다이얼로그","창","팝업","메시지","taskdialog","알림"],ex:`TaskDialog.Show("완료", $"{count}개 배치 완료");\nvar dlg = new TaskDialog("확인");\ndlg.MainContent = "진행하시겠습니까?";\ndlg.CommonButtons = TaskDialogCommonButtons.Yes | TaskDialogCommonButtons.No;\nif (dlg.Show() == TaskDialogResult.Yes) { }`,pm:"string title | 다양한 오버로드"},
+{m:"IUpdater (DMU)",cl:"IUpdater",ns:"Autodesk.Revit.DB",cat:"이벤트 / DMU",tp:"인터페이스",ko:"Dynamic Model Update: 모델 변경 시 자동 콜백",en:"Auto-callback when model changes.",kw:["이벤트","감지","dmu","updater","변경감지","dynamic"],ex:`public class MyUpdater : IUpdater\n{\n    public void Execute(UpdaterData d)\n    {\n        foreach (ElementId id in d.GetModifiedElementIds()) { }\n        foreach (ElementId id in d.GetAddedElementIds()) { }\n    }\n    public UpdaterId GetUpdaterId() => _id;\n    public ChangePriority GetChangePriority() => ChangePriority.MEPFixtures;\n    public string GetUpdaterName() => "MyUpdater";\n    public string GetAdditionalInformation() => "";\n}\nUpdaterRegistry.RegisterUpdater(new MyUpdater(addInId));`,pm:"UpdaterData"},
+{m:"RevitLinkInstance.GetLinkDocument()",cl:"RevitLinkInstance",ns:"Autodesk.Revit.DB",cat:"링크 / IFC",tp:"메서드",ko:"링크된 Revit 파일 접근. 링크 문서 내 요소 조회",en:"Access linked Revit files.",kw:["링크","revitlink","linked","외부파일"],ex:`var links = new FilteredElementCollector(doc)\n    .OfClass(typeof(RevitLinkInstance)).Cast<RevitLinkInstance>();\nforeach (var link in links)\n{\n    Document linkDoc = link.GetLinkDocument();\n    Transform tr = link.GetTotalTransform();\n}`,pm:"없음"},
+{m:"ElementIntersectsElementFilter",cl:"ElementIntersectsElementFilter",ns:"Autodesk.Revit.DB",cat:"충돌 / 교차",tp:"클래스",ko:"특정 요소와 교차하는 요소 필터. 빔 클리어런스·MEP 간섭 검토에 핵심",en:"Filters elements intersecting a given element.",kw:["충돌","교차","intersect","클리어런스","간섭","beam","보","clash"],ex:`var f = new ElementIntersectsElementFilter(beam);\nvar clashing = new FilteredElementCollector(doc)\n    .OfCategory(BuiltInCategory.OST_PipeCurves)\n    .WherePasses(f).ToList();`,pm:"Element element (교차 기준)"},
+{m:"BoundingBoxIntersectsFilter",cl:"BoundingBoxIntersectsFilter",ns:"Autodesk.Revit.DB",cat:"충돌 / 교차",tp:"클래스",ko:"Outline과 경계박스가 겹치는 요소 필터. 더 빠름",en:"Faster spatial filter by bounding box overlap.",kw:["경계박스","교차","outline","충돌"],ex:`Outline ol = new Outline(min, max);\nvar f = new BoundingBoxIntersectsFilter(ol);\ncollector.WherePasses(f);`,pm:"Outline outline"},
+{m:"solid.IntersectWithCurve()",cl:"Solid",ns:"Autodesk.Revit.DB",cat:"충돌 / 교차",tp:"메서드",ko:"솔리드와 커브의 교차 계산. 빔 형상과 배치 그리드 교점 산출",en:"Computes intersection between a solid and a curve.",kw:["교차","솔리드","커브","교점","intersection","그리드","빔"],ex:`SolidCurveIntersection sci = solid.IntersectWithCurve(\n    gridLine, new SolidCurveIntersectionOptions());\nif (sci != null && sci.SegmentCount > 0)\n    XYZ pt = sci.GetCurveSegment(0).GetEndPoint(0);`,pm:"Curve curve, SolidCurveIntersectionOptions"},
+{m:"Room + GetBoundarySegments()",cl:"Room",ns:"Autodesk.Revit.DB.Architecture",cat:"공간 / 룸",tp:"클래스",ko:"룸 면적·번호·이름·경계 취득. Area > 0으로 실제 룸만 필터",en:"Room element: area, name, number, boundary segments.",kw:["룸","공간","room","면적","번호","boundary","경계"],ex:`var rooms = new FilteredElementCollector(doc)\n    .OfCategory(BuiltInCategory.OST_Rooms)\n    .Cast<Room>().Where(r => r.Area > 0);\n// 경계\nvar opts = new SpatialElementBoundaryOptions();\nforeach (var loop in room.GetBoundarySegments(opts))\n    foreach (var seg in loop)\n        Curve c = seg.GetCurve();`,pm:"SpatialElementBoundaryOptions"},
+{m:"ExtensibleStorage (Schema)",cl:"Schema",ns:"Autodesk.Revit.DB.ExtensibleStorage",cat:"기타 유틸",tp:"클래스",ko:"요소에 커스텀 데이터를 영구 저장. Entity로 읽기/쓰기",en:"Permanently store custom data on elements.",kw:["데이터저장","extensiblestorage","schema","entity","커스텀","영구"],ex:`SchemaBuilder sb = new SchemaBuilder(new Guid("..."));\nsb.SetSchemaName("SprinklerData");\nsb.AddSimpleField("FlowRate", typeof(double));\nSchema schema = sb.Finish();\nEntity ent = new Entity(schema);\nent.Set("FlowRate", 15.0);\nelem.SetEntity(ent);\ndouble flow = elem.GetEntity(schema).Get<double>("FlowRate");`,pm:"Schema, Entity"},
+{m:"DirectShape",cl:"DirectShape",ns:"Autodesk.Revit.DB",cat:"기타 유틸",tp:"클래스",ko:"3D 형상(Solid 등)을 요소로 직접 추가. 충돌 시각화에 활용",en:"Add 3D geometry directly as a Revit element.",kw:["directshape","직접형상","솔리드","추가","시각화"],ex:`DirectShape ds = DirectShape.CreateElement(doc,\n    new ElementId(BuiltInCategory.OST_GenericModel));\nds.SetShape(new List<GeometryObject>{mySolid});\nds.Name = "충돌 영역";`,pm:"Document, ElementId categoryId"},
+{m:"BuiltInCategory 주요 상수",cl:"BuiltInCategory",ns:"Autodesk.Revit.DB",cat:"상수 / 열거형",tp:"열거형",ko:"OfCategory()에 사용하는 내장 카테고리 상수 목록",en:"Built-in category constants.",kw:["카테고리","상수","builtincategory","ost","스프링클러","파이프","벽","보"],ex:`OST_Sprinklers           // 스프링클러\nOST_PipeCurves           // 파이프\nOST_PipeFitting          // 파이프 피팅\nOST_DuctCurves           // 덕트\nOST_Walls                // 벽\nOST_Floors               // 바닥\nOST_Ceilings             // 천장\nOST_StructuralFraming    // 구조 보\nOST_StructuralColumns    // 구조 기둥\nOST_StructuralFoundation // 기초\nOST_Rooms                // 룸\nOST_MEPSpaces            // MEP 공간\nOST_FireAlarmDevices     // 화재 경보`,pm:"열거형 상수"},
+{m:"BuiltInParameter 주요 상수",cl:"BuiltInParameter",ns:"Autodesk.Revit.DB",cat:"상수 / 열거형",tp:"열거형",ko:"get_Parameter()에 사용하는 내장 파라미터 상수 목록",en:"Built-in parameter constants.",kw:["파라미터","상수","builtinparameter","bip","높이","직경"],ex:`WALL_USER_HEIGHT_PARAM       // 벽 높이\nFLOOR_ATTR_THICKNESS_PARAM   // 바닥 두께\nLEVEL_ELEV                   // 레벨 고도\nFAMILY_BASE_LEVEL_PARAM      // 패밀리 기준 레벨\nALL_MODEL_MARK               // 마크\nALL_MODEL_TYPE_NAME          // 타입 이름\nRBS_PIPE_DIAMETER_PARAM      // 파이프 직경\nRBS_CURVE_WIDTH_PARAM        // 덕트 폭\nRBS_CURVE_HEIGHT_PARAM       // 덕트 높이\nSTRUCTURAL_BEAM_END0_OFFSET  // 보 시작 오프셋`,pm:"열거형 상수"},
+];
+
+/* ════════════ CATEGORY COLORS ════════════ */
+const CC={"요소 수집":"#6dbd6d","트랜잭션":"#6b9cf5","ExternalEvent":"#a080f5","요소 생성":"#e07040","MEP / 파이프":"#40b0a0","MEP / 덕트":"#40b0a0","파라미터":"#c08030","단위 변환":"#d06090","기하학":"#8090c0","구조":"#c0a040","패밀리":"#d04040","패밀리 편집":"#d05060","요소 변환":"#4090c0","문서 / Document":"#8070e0","상수 / 열거형":"#888888","공간 / 룸":"#6dbd6d","UI / 선택":"#d05070","충돌 / 교차":"#c07030","이벤트 / DMU":"#b060d0","뷰 / View":"#40a0a0","시트 / Sheet":"#9070d0","링크 / IFC":"#a0a030","어노테이션":"#b06060","기타 유틸":"#6060a0"};
+function cc(cat){return CC[cat]||"#888";}
+function hex2rgba(hex,a){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `rgba(${r},${g},${b},${a})`;}
+
+/* ════════════ STATE ════════════ */
+let state={
+  query:'', cat:null, favs:new Set(),
+  provider:'anthropic', apiKey:'', model:'claude-sonnet-4-5',
+  theme:'dark', chat:[], currentEntry:null, keyVisible:false,
+};
+
+const PROVIDERS=[
+  {id:'anthropic',icon:'🧠',name:'Anthropic (Claude)',sub:'claude-sonnet / opus / haiku',models:['claude-sonnet-4-5','claude-opus-4-5','claude-haiku-4-5-20251001']},
+  {id:'openai',   icon:'⚡',name:'OpenAI (GPT)',       sub:'gpt-4o, gpt-4o-mini, ...',    models:['gpt-4o','gpt-4o-mini','gpt-4-turbo','gpt-3.5-turbo']},
+  {id:'google',   icon:'✨',name:'Google (Gemini)',    sub:'gemini-1.5-pro / flash',       models:['gemini-1.5-pro','gemini-1.5-flash','gemini-pro']},
+];
+
+/* ════════════ PERSIST ════════════ */
+function save(){
+  try{localStorage.setItem('rvt_state',JSON.stringify({
+    favs:[...state.favs],provider:state.provider,
+    apiKey:state.apiKey,model:state.model,theme:state.theme,
+  }));}catch(e){}
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem('rvt_state')||'{}');
+    if(d.favs) state.favs=new Set(d.favs);
+    if(d.provider) state.provider=d.provider;
+    if(d.apiKey) state.apiKey=d.apiKey;
+    if(d.model) state.model=d.model;
+    if(d.theme) state.theme=d.theme;
+  }catch(e){}
+}
+
+/* ════════════ THEME ════════════ */
+function applyTheme(){
+  document.documentElement.setAttribute('data-theme',state.theme);
+  const btn=document.getElementById('themeBtn');
+  btn.textContent=state.theme==='dark'?'🌙':'☀️';
+  document.getElementById('themeColor').content=state.theme==='dark'?'#0d0f14':'#f5f6f8';
+}
+function toggleTheme(){
+  state.theme=state.theme==='dark'?'light':'dark';
+  applyTheme(); save();
+}
+
+/* ════════════ TABS ════════════ */
+function switchTab(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+  document.getElementById('view-'+id).classList.add('on');
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('on',b.dataset.view===id));
+  if(id==='favs') renderFavs();
+  if(id==='ai') renderAI();
+  if(id==='settings') renderSettings();
+}
+document.querySelectorAll('.tab-btn').forEach(b=>b.onclick=()=>switchTab(b.dataset.view));
+
+/* ════════════ SEARCH ════════════ */
+const CATS=[...new Set(DB.map(d=>d.cat))];
+
+function buildCats(){
+  const el=document.getElementById('cats');
+  let h=`<button class="cat${!state.cat?' on':''}" onclick="setCat(null)">전체</button>`;
+  CATS.forEach(c=>{
+    const col=cc(c);
+    h+=`<button class="cat${state.cat===c?' on':''}" onclick="setCat('${c}')"
+      style="${state.cat===c?`background:${hex2rgba(col,.12)};border-color:${hex2rgba(col,.4)};color:${col}`:''}">${c}</button>`;
+  });
+  el.innerHTML=h;
+}
+
+function setCat(c){state.cat=c;buildCats();render();}
+
+function score(d,q){
+  const tok=q.toLowerCase().split(/\s+/).filter(Boolean);let s=0;
+  tok.forEach(t=>{
+    if(d.m.toLowerCase().includes(t)) s+=7;
+    if(d.ko.includes(t)) s+=5;
+    if(d.kw.some(k=>k.includes(t))) s+=4;
+    if(d.cat.includes(t)) s+=3;
+    if(d.en.toLowerCase().includes(t)) s+=2;
+  });
+  return s;
+}
+
+function getFiltered(){
+  let list=DB;
+  if(state.cat) list=list.filter(d=>d.cat===state.cat);
+  if(state.query){
+    list=list.map(d=>({d,s:score(d,state.query)}))
+      .filter(x=>x.s>0).sort((a,b)=>b.s-a.s).map(x=>x.d);
+  }
+  return list;
+}
+
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+
+function cardHTML(d,idx){
+  const col=cc(d.cat);
+  const isFav=state.favs.has(d.m);
+  return `<div class="card" onclick="openDetail(${idx})">
+    <div class="card-top">
+      <span class="mth">${esc(d.m)}</span>
+      <span class="tp-badge" style="background:${hex2rgba(col,.12)};border:1px solid ${hex2rgba(col,.35)};color:${col}">${d.tp}</span>
+      <button class="fav-btn${isFav?' on':''}" onclick="event.stopPropagation();toggleFav('${d.m.replace(/'/g,"\\'")}',this)">
+        ${isFav?'★':'☆'}
+      </button>
+    </div>
+    <div class="desc-ko">${esc(d.ko)}</div>
+    <div class="card-bot">
+      <span class="cat-badge" style="background:${hex2rgba(col,.1)};border:1px solid ${hex2rgba(col,.25)};color:${col}">${d.cat}</span>
+      <span class="ns-text">${d.ns}</span>
+      <span class="chevron">›</span>
+    </div>
+  </div>`;
+}
+
+function render(){
+  const list=getFiltered();
+  const q=state.query;
+  document.getElementById('stat').textContent=(q||state.cat)?`${list.length}개 결과`:`전체 ${DB.length}개 항목`;
+  const el=document.getElementById('list');
+  if(!list.length){
+    el.innerHTML=`<div class="empty-state"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg><p>검색 결과가 없습니다<br><small style="color:var(--t3)">다른 키워드를 시도해보세요</small></p></div>`;
+    return;
+  }
+  const show=q?list:list.slice(0,20);
+  const dbIdx=show.map(d=>DB.indexOf(d));
+  el.innerHTML=show.map((d,i)=>cardHTML(d,dbIdx[i])).join('');
+  if(!q&&list.length>20)
+    el.innerHTML+=`<div style="text-align:center;padding:12px;font-size:11px;color:var(--t3)">검색어를 입력하면 모든 항목이 표시됩니다</div>`;
+}
+
+document.getElementById('q').addEventListener('input',e=>{state.query=e.target.value;render();});
+function clearQ(){document.getElementById('q').value='';state.query='';render();}
+
+/* ════════════ FAVORITES ════════════ */
+function toggleFav(method,btn){
+  if(state.favs.has(method)){state.favs.delete(method);if(btn){btn.textContent='☆';btn.classList.remove('on');}}
+  else{state.favs.add(method);if(btn){btn.textContent='★';btn.classList.add('on');}}
+  save(); toast(state.favs.has(method)?'즐겨찾기 추가':'즐겨찾기 제거');
+}
+
+function renderFavs(){
+  const el=document.getElementById('fav-list');
+  const favEntries=DB.filter(d=>state.favs.has(d.m));
+  if(!favEntries.length){
+    el.innerHTML=`<div class="empty-state"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26"/></svg><p>즐겨찾기가 없습니다<br><small style="color:var(--t3)">검색 결과에서 ☆을 눌러 추가하세요</small></p></div>`;
+    return;
+  }
+  el.innerHTML=favEntries.map(d=>cardHTML(d,DB.indexOf(d))).join('');
+}
+
+/* ════════════ DETAIL ════════════ */
+function openDetail(idx){
+  const d=DB[idx];
+  state.currentEntry=d;
+  const col=cc(d.cat);
+  document.getElementById('detailBarTitle').textContent=d.cat;
+  const isFav=state.favs.has(d.m);
+  const favBtn=document.getElementById('detailFavBtn');
+  favBtn.textContent=isFav?'★':'☆';
+  favBtn.classList.toggle('on',isFav);
+  document.getElementById('detailBody').innerHTML=`
+    <div class="d-method">${esc(d.m)}</div>
+    <div class="d-badges">
+      <span class="cat-badge" style="background:${hex2rgba(col,.12)};border:1px solid ${hex2rgba(col,.35)};color:${col}">${d.cat}</span>
+      <span class="tp-badge" style="background:${hex2rgba(col,.1)};border:1px solid ${hex2rgba(col,.3)};color:${col}">${d.tp}</span>
+      <span class="d-ns">${d.ns}</span>
+    </div>
+    <div class="sec-lbl">설명 (한국어)</div>
+    <div class="d-desc-ko">${esc(d.ko)}</div>
+    <div class="d-desc-en">${esc(d.en)}</div>
+    <div class="sec-lbl">코드 예시 (C#)</div>
+    <div class="code-wrap">
+      <pre class="code-block">${esc(d.ex)}</pre>
+      <button class="copy-btn" onclick="copyCode(this)">복사</button>
+    </div>
+    <div class="sec-lbl">파라미터</div>
+    <div class="params-box">${esc(d.pm)}</div>
+    <button class="ask-in-detail" onclick="askAboutCurrent()">✨ 이 API에 대해 AI에게 물어보기</button>
+  `;
+  document.getElementById('detail').classList.add('open');
+  document.getElementById('detail').scrollTop=0;
+}
+
+function closeDetail(){document.getElementById('detail').classList.remove('open');}
+
+function toggleDetailFav(){
+  if(!state.currentEntry) return;
+  toggleFav(state.currentEntry.m, document.getElementById('detailFavBtn'));
+  const isFav=state.favs.has(state.currentEntry.m);
+  document.getElementById('detailFavBtn').textContent=isFav?'★':'☆';
+  document.getElementById('detailFavBtn').classList.toggle('on',isFav);
+}
+
+function copyCode(btn){
+  const code=btn.previousElementSibling.textContent;
+  navigator.clipboard.writeText(code).then(()=>{
+    btn.textContent='복사됨';btn.classList.add('ok');
+    setTimeout(()=>{btn.textContent='복사';btn.classList.remove('ok');},1500);
+  });
+}
+
+/* ════════════ AI CHAT ════════════ */
+const SYSTEM=`당신은 Revit 2025 API 전문가입니다. Revit C# 플러그인 개발자의 질문에 답변합니다.
+규칙: 한국어로 답변하되 코드는 C#으로 작성. 코드 예시 항상 포함 (트랜잭션·ExternalEvent 패턴 준수). Revit 내부 단위(피트)와 UnitUtils 변환 명시. 간결하고 실용적으로 답변.`;
+
+const SUGGESTIONS=['FilteredElementCollector와 LINQ를 함께 쓰는 방법은?','ExternalEvent 패턴에서 데이터를 어떻게 전달하나요?','스프링클러 자동 배치 알고리즘 설계 방법은?','보(Beam) 하단에서 클리어런스를 계산하는 코드는?','Transaction이 실패했을 때 처리 방법은?','FamilyInstance의 커넥터를 파이프에 연결하는 방법은?'];
+
+function renderAI(){
+  document.getElementById('providerChip').textContent=PROVIDERS.find(p=>p.id===state.provider)?.name.split(' ')[0]||'-';
+  document.getElementById('noKeyWarn').style.display=state.apiKey?'none':'flex';
+  if(state.chat.length===0) renderChatEmpty();
+}
+
+function renderChatEmpty(){
+  const el=document.getElementById('chatList');
+  el.innerHTML=`<div style="padding:8px">
+    <p style="font-size:13px;color:var(--t2);margin-bottom:4px">무엇이든 물어보세요</p>
+    <p style="font-size:11px;color:var(--t3);margin-bottom:16px">Revit 2025 API 전문가가 C# 코드와 함께 답변합니다</p>
+    <div style="font-size:10px;font-family:var(--mono);color:var(--t3);margin-bottom:8px;letter-spacing:.5px">추천 질문</div>
+    <div class="suggestions">${SUGGESTIONS.map(s=>`<button class="sugg" onclick="sendMsg('${s.replace(/'/g,"\\'")}')">
+      <span style="color:var(--ac);font-size:14px">›</span><span>${s}</span></button>`).join('')}</div>
+  </div>`;
+}
+
+function renderChat(){
+  const el=document.getElementById('chatList');
+  if(!state.chat.length){renderChatEmpty();return;}
+  el.innerHTML=state.chat.map(m=>`
+    <div class="msg ${m.role}">
+      ${m.role==='ai'?`<div class="msg-avatar">✨</div>`:''}
+      <div class="msg-bubble">${esc(m.text)}</div>
+    </div>`).join('');
+  el.scrollTop=el.scrollHeight;
+}
+
+function addLoading(){
+  const el=document.getElementById('chatList');
+  const div=document.createElement('div');
+  div.className='msg ai';div.id='loading-msg';
+  div.innerHTML=`<div class="msg-avatar">✨</div><div class="msg-bubble"><div class="dots"><span></span><span></span><span></span></div></div>`;
+  el.appendChild(div);el.scrollTop=el.scrollHeight;
+}
+
+function clearChat(){state.chat=[];renderChatEmpty();}
+
+function handleChatKey(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}
+}
+
+async function sendMsg(text){
+  const input=document.getElementById('chatInput');
+  const q=(text||input.value).trim();
+  if(!q) return;
+  if(!state.apiKey){toast('먼저 설정에서 API 키를 입력해주세요');switchTab('settings');return;}
+  state.chat.push({role:'user',text:q});
+  input.value='';input.style.height='auto';
+  renderChat();addLoading();
+  document.getElementById('sendBtn').disabled=true;
+  try{
+    const ans=await callLLM(q);
+    document.getElementById('loading-msg')?.remove();
+    state.chat.push({role:'ai',text:ans});
+    renderChat();
+  }catch(e){
+    document.getElementById('loading-msg')?.remove();
+    state.chat.push({role:'ai',text:`오류: ${e.message}`});
+    renderChat();
+  }
+  document.getElementById('sendBtn').disabled=false;
+}
+
+async function callLLM(q){
+  const ctx=state.currentEntry?`현재 보고 있는 API: ${state.currentEntry.m} - ${state.currentEntry.ko}\n\n`:'';
+  const question=ctx+q;
+  const msgs=state.chat.slice(0,-1).map(m=>({role:m.role==='user'?'user':'assistant',content:m.text}));
+  msgs.push({role:'user',content:question});
+
+  if(state.provider==='anthropic'){
+    const r=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',headers:{'Content-Type':'application/json','x-api-key':state.apiKey,'anthropic-version':'2023-06-01'},
+      body:JSON.stringify({model:state.model,max_tokens:2048,system:SYSTEM,messages:msgs})
+    });
+    if(!r.ok){const e=await r.json();throw new Error(e.error?.message||r.status);}
+    const d=await r.json();return d.content[0].text;
+  }
+  if(state.provider==='openai'){
+    const r=await fetch('https://api.openai.com/v1/chat/completions',{
+      method:'POST',headers:{'Content-Type':'application/json','Authorization':`Bearer ${state.apiKey}`},
+      body:JSON.stringify({model:state.model,max_tokens:2048,messages:[{role:'system',content:SYSTEM},...msgs]})
+    });
+    if(!r.ok){const e=await r.json();throw new Error(e.error?.message||r.status);}
+    const d=await r.json();return d.choices[0].message.content;
+  }
+  if(state.provider==='google'){
+    const url=`https://generativelanguage.googleapis.com/v1beta/models/${state.model}:generateContent?key=${state.apiKey}`;
+    const r=await fetch(url,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({system_instruction:{parts:[{text:SYSTEM}]},contents:msgs.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]})),generationConfig:{maxOutputTokens:2048}})
+    });
+    if(!r.ok){const e=await r.json();throw new Error(e.error?.message||r.status);}
+    const d=await r.json();return d.candidates[0].content.parts[0].text;
+  }
+  throw new Error('알 수 없는 프로바이더');
+}
+
+function askAboutCurrent(){
+  if(!state.currentEntry) return;
+  closeDetail();
+  switchTab('ai');
+  setTimeout(()=>{
+    const input=document.getElementById('chatInput');
+    input.value=`${state.currentEntry.m}를 스프링클러 자동 배치 플러그인에 어떻게 활용할 수 있을까요?`;
+    input.focus();
+  },300);
+}
+
+/* ════════════ SETTINGS ════════════ */
+function renderSettings(){
+  const pl=document.getElementById('providerList');
+  pl.innerHTML=PROVIDERS.map(p=>`
+    <div class="provider-row${state.provider===p.id?' on':''}" onclick="selectProvider('${p.id}')">
+      <div class="prov-icon">${p.icon}</div>
+      <div class="prov-info"><div class="prov-name">${p.name}</div><div class="prov-sub">${p.sub}</div></div>
+      <div class="prov-check">✓</div>
+    </div>`).join('');
+  document.getElementById('apiKeyInput').value=state.apiKey;
+  document.getElementById('keyHint').textContent=({'anthropic':'sk-ant-api03-... 형식 (console.anthropic.com)','openai':'sk-proj-... 형식 (platform.openai.com/api-keys)','google':'AIza... 형식 (aistudio.google.com/apikey)'})[state.provider]||'';
+  renderModels();
+}
+
+function selectProvider(id){
+  state.provider=id;
+  const models=PROVIDERS.find(p=>p.id===id).models;
+  if(!models.includes(state.model)) state.model=models[0];
+  renderSettings();
+}
+
+function renderModels(){
+  const models=PROVIDERS.find(p=>p.id===state.provider)?.models||[];
+  document.getElementById('modelList').innerHTML=models.map(m=>`
+    <div class="model-row${state.model===m?' on':''}" onclick="selectModel('${m}')">${m}${state.model===m?' ✓':''}</div>`).join('');
+}
+
+function selectModel(m){state.model=m;renderModels();}
+
+function toggleKeyVis(){
+  state.keyVisible=!state.keyVisible;
+  document.getElementById('apiKeyInput').type=state.keyVisible?'text':'password';
+  document.querySelector('.eye-btn').textContent=state.keyVisible?'🙈':'👁';
+}
+
+function saveSettings(){
+  state.apiKey=document.getElementById('apiKeyInput').value.trim();
+  save();
+  const btn=document.getElementById('saveBtn');
+  btn.textContent='✅ 저장됨!';btn.classList.add('ok');
+  setTimeout(()=>{btn.textContent='💾 설정 저장';btn.classList.remove('ok');},2000);
+  renderAI();
+  toast('설정이 저장됐습니다');
+}
+
+/* ════════════ TOAST ════════════ */
+let _toastTimer;
+function toast(msg){
+  const el=document.getElementById('toast');
+  el.textContent=msg;el.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>el.classList.remove('show'),2000);
+}
+
+/* ════════════ PWA INSTALL ════════════ */
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('installBtn').style.display='flex';
+});
+document.getElementById('installBtn').onclick=async()=>{
+  if(!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const {outcome}=await deferredPrompt.userChoice;
+  if(outcome==='accepted') document.getElementById('installBtn').style.display='none';
+  deferredPrompt=null;
+};
+
+/* ════════════ SW REGISTER ════════════ */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+
+/* ════════════ TEXTAREA AUTO-RESIZE ════════════ */
+document.getElementById('chatInput').addEventListener('input',function(){
+  this.style.height='auto';
+  this.style.height=Math.min(this.scrollHeight,120)+'px';
+});
+
+/* ════════════ INIT ════════════ */
+load();
+applyTheme();
+buildCats();
+render();
+document.getElementById('themeBtn').onclick=toggleTheme;
+</script>
+</body>
+</html>
